@@ -18,6 +18,7 @@ recorder/          the watch app (Monkey C)
   source/          app code and unit tests (Tests*.mc)
   build_all.sh     build one .prg per watch into recorder/bin/devices/
   test_device.sh   run every unit test in the simulator for the watches you name
+upload/            the recording-sharing page (browser strips the file; Cloudflare Pages + KV)
 lab/               Python tools for looking at recordings and tuning the rep counter
 sync/              optional: pull your own data with Garmin's Personal API key
 tools/             optional: tiny USB file tool for watches on macOS (libmtp)
@@ -76,3 +77,15 @@ python -m venv .venv && .venv/bin/pip install -r lab/requirements.txt
 .venv/bin/python lab/windows.py my_session.fit               # movement and rhythm every 15 s
 .venv/bin/python lab/counter_sim.py my_session.fit --station burpee
 ```
+
+## The upload page
+
+```
+cd upload
+npm install
+npm run dev                                   # page on http://localhost:8788, local storage
+node test/strip.test.mjs my_session.fit       # nothing personal may survive stripping
+node test/browser.test.mjs http://localhost:8788/ my_session.fit   # full flow in headless Chrome
+```
+
+Any change to what gets sent must update `src/strip.js` (both `stripFit` and `validateMeta`), `DATA.md` and the page text together.

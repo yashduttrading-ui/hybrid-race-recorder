@@ -1,0 +1,23 @@
+{
+  "name": "hybrid-race-recorder-upload",
+  "version": "1.0.0",
+  "description": "Upload page for Hybrid Race Recorder recordings",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && wrangler pages dev dist",
+    "test": "node test/strip.test.mjs",
+    "deploy": "node build.mjs && wrangler pages deploy dist --project-name hybrid-race-recorder"
+  },
+  "license": "ISC",
+  "type": "module",
+  "devDependencies": {
+    "esbuild": "^0.28.2",
+    "puppeteer-core": "^25.19.0",
+    "wrangler": "^4.170.0"
+  },
+  "dependencies": {
+    "@garmin/fitsdk": "^21.222.0",
+    "fflate": "^0.8.3"
+  },
+  "private": true
+}

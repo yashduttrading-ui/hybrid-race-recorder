@@ -1,0 +1,7 @@
+name = "hybrid-race-recorder"
+pages_build_output_dir = "dist"
+compatibility_date = "2026-11-01"
+
+[[kv_namespaces]]
+binding = "DATA"
+id = "e47191ccfc2845bc864731b0c601c031"

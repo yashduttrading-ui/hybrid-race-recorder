@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Share a recording · Hybrid Race Recorder</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 32 32%27%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%2711%27 fill=%27none%27 stroke=%27%230a66d6%27 stroke-width=%276%27/%3E%3Ccircle cx=%2716%27 cy=%2716%27 r=%274%27 fill=%27%23ff5500%27/%3E%3C/svg%3E">
+<meta name="description" content="Share your Hybrid Race Recorder sessions to help the app learn to recognise stations and count reps. Personal details are removed on your own device first.">
+<style>
+  :root { --ink:#14181f; --soft:#5a6472; --line:#dfe3e8; --bg:#f6f7f9; --card:#fff; --go:#0a66d6; --good:#0b7a43; --bad:#b3261e; --tint:#eef4fd; }
+  @media (prefers-color-scheme: dark) { :root { --ink:#eef1f5; --soft:#a3adba; --line:#2b323c; --bg:#0f1318; --card:#171c23; --go:#5aa2ff; --good:#4fd08c; --bad:#ff8a80; --tint:#172334; } }
+  * { box-sizing: border-box; }
+  body { margin:0; font:17px/1.55 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; color:var(--ink); background:var(--bg); }
+  main { max-width:720px; margin:0 auto; padding:28px 18px 64px; }
+  h1 { font-size:30px; line-height:1.2; margin:0 0 8px; }
+  h2 { font-size:20px; margin:0 0 10px; }
+  p { margin:0 0 12px; } .lead { color:var(--soft); font-size:18px; }
+  section { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px; margin-top:18px; }
+  .ring { display:flex; gap:5px; margin:0 0 18px; } .ring i { flex:1; height:6px; border-radius:3px; }
+  .two { display:grid; grid-template-columns:1fr 1fr; gap:14px; } @media (max-width:600px) { .two { grid-template-columns:1fr; } }
+  .two h3 { font-size:15px; margin:0 0 6px; text-transform:uppercase; letter-spacing:.04em; color:var(--soft); }
+  ul { margin:0; padding-left:20px; } li { margin-bottom:4px; }
+  #drop { border:2px dashed var(--line); border-radius:12px; padding:26px 16px; text-align:center; background:var(--tint); }
+  #drop.over { border-color:var(--go); }
+  .btn { display:inline-block; background:var(--go); color:#fff; border:0; border-radius:10px; padding:12px 20px; font:inherit; font-weight:600; cursor:pointer; }
+  .btn:disabled { opacity:.45; cursor:not-allowed; } .btn.quiet { background:transparent; color:var(--go); border:1px solid var(--go); }
+  #pick { position:absolute; opacity:0; width:1px; height:1px; }
+  #files { list-style:none; padding:0; margin:14px 0 0; font-size:15px; } #files li { padding:8px 10px; border-radius:8px; border:1px solid var(--line); margin-bottom:6px; overflow-wrap:anywhere; }
+  #files .good strong { color:var(--good); } #files .bad strong { color:var(--bad); }
+  label.opt { display:block; border:1px solid var(--line); border-radius:10px; padding:12px 14px; margin-bottom:10px; cursor:pointer; }
+  label.opt input { margin-right:8px; transform:scale(1.2); } label.opt small { display:block; color:var(--soft); margin:4px 0 0 28px; font-size:15px; }
+  label.tick { display:block; margin:8px 0; cursor:pointer; } label.tick input { margin-right:8px; transform:scale(1.2); }
+  select, input[type=text] { font:inherit; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--card); color:var(--ink); max-width:100%; }
+  .row { display:flex; gap:14px; flex-wrap:wrap; } .row label { font-size:15px; color:var(--soft); display:flex; flex-direction:column; gap:4px; }
+  #code { font:700 28px/1.2 ui-monospace, SFMono-Regular, Menlo, monospace; letter-spacing:.06em; display:inline-block; padding:10px 14px; border-radius:10px; background:var(--tint); margin:6px 10px 6px 0; }
+  .note { color:var(--soft); font-size:15px; } #status, #delstatus { min-height:1.4em; margin-top:10px; }
+  a { color:var(--go); } details summary { cursor:pointer; font-weight:600; } details p, details ol { margin-top:8px; }
+</style>
+</head>
+<body>
+<main>
+  <div class="ring" aria-hidden="true"><i style="background:#55d4d4"></i><i style="background:#ff5555"></i><i style="background:#ffaa55"></i><i style="background:#ff5500"></i><i style="background:#00c98a"></i><i style="background:#ffaa00"></i><i style="background:#aa55ff"></i><i style="background:#ff0055"></i></div>
+  <h1>Share a recording</h1>
+  <p class="lead">Hybrid Race Recorder learns from real sessions. Yours helps it recognise each station by itself and count reps properly, on your watch model and for people who move like you.</p>
+
+  <section>
+    <h2>What leaves your device</h2>
+    <p>Your file is opened and stripped right here in your browser. Only what is listed under Sent ever leaves it.</p>
+    <div class="two">
+      <div><h3>Sent</h3><ul>
+        <li>Wrist movement (accelerometer)</li>
+        <li>Heart rate</li>
+        <li>The stations you labelled, laps, reps and timings</li>
+        <li>Your watch model</li>
+      </ul></div>
+      <div><h3>Never sent</h3><ul>
+        <li>Weight, height, age, sex, heart-rate zones</li>
+        <li>Your watch's serial number or any account ID</li>
+        <li>The date and time of the workout</li>
+        <li>Location, file names, calories, altitude</li>
+      </ul></div>
+    </div>
+    <p class="note" style="margin-top:12px">Heart rate and movement are health data, so this is strictly opt-in. The server does not store your network address or browser details with your recording.</p>
+  </section>
+
+  <div id="share">
+  <section>
+    <h2>1. Add your recordings</h2>
+    <div id="drop">
+      <p>Drop <strong>.fit</strong> files here, or the <strong>.zip</strong> that Garmin Connect gives you</p>
+      <label class="btn" for="pick">Choose files</label>
+      <input id="pick" type="file" accept=".fit,.zip" multiple>
+    </div>
+    <ul id="files"></ul>
+    <details style="margin-top:12px">
+      <summary>Where do I find the file?</summary>
+      <ol>
+        <li><strong>Garmin Connect website:</strong> open the activity (it is called Hybrid Training or Hybrid Race), click the gear icon at the top right, and choose <em>Export File</em>. Drop the downloaded zip here as it is.</li>
+        <li><strong>Or from the watch:</strong> plug it into a computer and look in the <em>GARMIN/Activity</em> folder. Files are named by date.</li>
+      </ol>
+      <p class="note">Only recordings made with Hybrid Race Recorder are accepted. Other activities are skipped.</p>
+    </details>
+  </section>
+
+  <section>
+    <h2>2. Optional: two things that help</h2>
+    <div class="row">
+      <label>Your height<select id="height"><option value="">Prefer not to say</option><option>under 160 cm</option><option>160-169 cm</option><option>170-179 cm</option><option>180-189 cm</option><option>190 cm or over</option></select></label>
+      <label>Watch worn on<select id="wrist"><option value="">Prefer not to say</option><option value="left">Left wrist</option><option value="right">Right wrist</option></select></label>
+    </div>
+    <p class="note" style="margin-top:10px">Height helps estimate run and lunge distance. Wrist helps because movements mirror from one arm to the other.</p>
+  </section>
+
+  <section>
+    <h2>3. How may it be used?</h2>
+    <label class="opt"><input type="radio" name="choice" value="private">Improve the app only<small>Used to tune and train Hybrid Race Recorder. Never published.</small></label>
+    <label class="opt"><input type="radio" name="choice" value="open">Also add it to the open dataset<small>Your stripped recording is also published in a free public dataset (CC BY 4.0) for researchers and other developers.</small></label>
+    <label class="tick"><input type="checkbox" id="adult">I am 18 or older.</label>
+    <label class="tick"><input type="checkbox" id="agree">I agree to share the stripped recording as described on this page, and I know I can delete it at any time with my delete code.</label>
+    <p style="margin-top:14px"><button class="btn" id="send" disabled>Share recording</button></p>
+    <div id="status" class="note" role="status"></div>
+  </section>
+  </div>
+
+  <section id="thanks" hidden>
+    <h2>Thank you. Keep this delete code.</h2>
+    <p>You shared <strong id="count"></strong>. This code is the only way to delete them, and it is shown only once.</p>
+    <p><span id="code"></span><button class="btn quiet" id="copy">Copy</button></p>
+    <p class="note">No account or email is linked to your upload, so the code cannot be recovered if you lose it.</p>
+  </section>
+
+  <section>
+    <h2>Delete what you shared</h2>
+    <p>Enter your delete code. Your recordings are removed straight away, and left out of every future release of the open dataset. Copies that people already downloaded from an earlier release cannot be recalled.</p>
+    <div class="row"><input type="text" id="delcode" placeholder="XXXX-XXXX-XXXX" autocomplete="off" aria-label="Delete code"><button class="btn quiet" id="delete">Delete my recordings</button></div>
+    <div id="delstatus" class="note" role="status"></div>
+  </section>
+
+  <p class="note" style="margin-top:22px">Hybrid Race Recorder is a free, open-source project. The code for this page, including exactly what gets stripped, is public: <a href="https://github.com/yashduttrading-ui/hybrid-race-recorder">github.com/yashduttrading-ui/hybrid-race-recorder</a>. Files are stored with Cloudflare. Questions: open an issue there (never attach workout files).</p>
+</main>
+<script type="module" src="/app.js"></script>
+</body>
+</html>
