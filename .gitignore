@@ -1,0 +1,15 @@
+.venv/
+data/
+*.pem
+*.der
+*.key
+.env
+__pycache__/
+bin/
+.sdk
+.devices
+backups/
+tools/garmin_mtp
+lab/npz/
+*.fit
+.DS_Store

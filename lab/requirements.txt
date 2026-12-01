@@ -1,0 +1,2 @@
+garmin-fit-sdk
+numpy

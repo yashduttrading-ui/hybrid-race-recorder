@@ -1,0 +1,36 @@
+name: Counting problem
+description: Reps, strokes or distance were off
+labels: [counting]
+body:
+  - type: input
+    id: watch
+    attributes:
+      label: Watch model
+    validations:
+      required: true
+  - type: input
+    id: station
+    attributes:
+      label: Exercise
+      placeholder: e.g. Wall Balls
+    validations:
+      required: true
+  - type: input
+    id: actual
+    attributes:
+      label: What you actually did
+      placeholder: e.g. 100 reps, or 1 km on the treadmill
+    validations:
+      required: true
+  - type: input
+    id: watchsaid
+    attributes:
+      label: What the watch showed
+      placeholder: e.g. 87 reps, or 0.91 KM
+    validations:
+      required: true
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything about how you did it
+      description: Wrist the watch was on, pace, weight used, breaks taken.

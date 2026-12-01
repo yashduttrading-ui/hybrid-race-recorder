@@ -1,0 +1,12 @@
+project.manifest = manifest.xml
+
+# Colour screens use the (:color) code, black-and-white Instinct-style screens the (:mono) code.
+base.excludeAnnotations = mono
+descentg1.excludeAnnotations = color
+instinct2.excludeAnnotations = color
+instinct2s.excludeAnnotations = color
+instinct2x.excludeAnnotations = color
+instinct3solar45mm.excludeAnnotations = color
+instinctcrossover.excludeAnnotations = color
+instincte40mm.excludeAnnotations = color
+instincte45mm.excludeAnnotations = color

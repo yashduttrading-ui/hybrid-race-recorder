@@ -1,0 +1,25 @@
+name: Watch test report
+description: Tell us how the app runs on your watch (works or not)
+labels: [watch-test]
+body:
+  - type: input
+    id: watch
+    attributes:
+      label: Watch model
+    validations:
+      required: true
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: What worked
+      options:
+        - label: The app installed and opened
+        - label: All text on the screens was readable and inside the screen
+        - label: Buttons / swipes did what the ready screen said
+        - label: The session saved to Garmin Connect
+        - label: Live counts (km, reps, strokes) moved while exercising
+  - type: textarea
+    id: notes
+    attributes:
+      label: Anything odd?
+      description: Photos of the watch screen help a lot.
