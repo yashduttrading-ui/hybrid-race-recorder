@@ -70,7 +70,11 @@ The ready screen always shows the right names for your watch.
 
 The app saves raw wrist motion with every session. With labelled sessions from many people and many watches, it can learn to recognise each station automatically and count reps more accurately for everyone.
 
-A simple upload page is on its way. **Please do not attach workout files to GitHub issues**: they contain personal details. [DATA.md](DATA.md) explains exactly what will be collected, what gets removed, and how to delete your data.
+**Share a recording: https://hybrid-race-recorder.pages.dev**
+
+Your file is stripped in your own browser before anything is sent: no weight, height, age, serial number, date or location leaves your device. You choose whether it is used only to improve the app or also added to a free open dataset, and you get a code to delete it at any time. [DATA.md](DATA.md) has the full details.
+
+**Please do not attach workout files to GitHub issues**: the original files contain personal details.
 
 ## Contributing
 

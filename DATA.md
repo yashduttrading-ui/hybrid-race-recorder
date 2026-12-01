@@ -1,6 +1,8 @@
 # Sharing your recordings
 
-> **Status: the upload page is built and tested but not switched on yet.** This page sets out exactly how it works so you can check it first. Until it is live, please do not send files anywhere, including GitHub issues.
+**Share a recording here: https://hybrid-race-recorder.pages.dev**
+
+This page explains exactly what happens when you do. Please never attach workout files to GitHub issues: the original files contain personal details.
 
 ## Why
 
@@ -10,7 +12,7 @@ Hybrid Race Recorder saves raw wrist motion with every session, along with the s
 - count reps and estimate distances more accurately,
 - calibrate for different watch models.
 
-## What you would share
+## What you share
 
 Only recordings made with Hybrid Race Recorder (`.fit` files, or the `.zip` Garmin Connect exports). Anything else is skipped.
 
