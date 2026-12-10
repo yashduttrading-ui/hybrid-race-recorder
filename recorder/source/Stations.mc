@@ -85,7 +85,10 @@ module Stations {
         if (code == BURPEE) { return [0.25, 3.0, 0.6, -0.1, 3.0] as Array<Float>; }
         if (code == ROW) { return [0.3, 4.0, 0.12, -0.08, 1.2] as Array<Float>; }
         if (code == SKI) { return [0.3, 4.0, 0.12, -0.08, 1.0] as Array<Float>; }
-        if (code == LUNGES || code == SQUATS || code == THRUSTERS) { return [0.4, 4.0, 0.08, -0.06, 1.2] as Array<Float>; }
+        // Lunges retuned 10 Dec 2026 on two walks of known length (40 m, 80 m): the old setting counted the
+        // way down and the way up of most lunges. These give 38 and 83, about one per metre.
+        if (code == LUNGES) { return [0.55, 4.0, 0.09, -0.06, 2.0] as Array<Float>; }
+        if (code == SQUATS || code == THRUSTERS) { return [0.4, 4.0, 0.08, -0.06, 1.2] as Array<Float>; }
         if (code == WALL_BALLS) { return [0.25, 3.0, 0.35, -0.1, 1.5] as Array<Float>; }
         return null;
     }
@@ -112,10 +115,10 @@ module Stations {
         return code == RUN || code == BURPEE || code == FARMERS || code == LUNGES || code == WALL_BALLS;
     }
 
-    // Starting guesses until calibrated on real sessions
+    // Burpee: starting guess. Lunges: calibrated 10 Dec 2026 (40 m and 80 m walks, about one lunge per metre).
     function metresPerRep(code as Number) as Float {
         if (code == BURPEE) { return 1.75; }
-        if (code == LUNGES) { return 0.85; }
+        if (code == LUNGES) { return 1.0; }
         return 0.0;
     }
 

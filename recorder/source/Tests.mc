@@ -189,3 +189,75 @@ function testRaceDoneEstimate(logger as Logger) as Boolean {
     rec.discard();
     return true;
 }
+
+(:test)
+function testBreaksAreTimedAndSummarised(logger as Logger) as Boolean {
+    Stations.setTicked(Stations.DEFAULT_ON);
+    var rec = new Recorder();
+    rec.mode = Stations.MODE_TRAINING;
+    rec.clockOverrideMs = 0;
+    rec.begin(Stations.RUN);
+    rec.clockOverrideMs = 360000;          // 6 min run
+    rec.startBreak();
+    Test.assertMessage(rec.onBreak(), "START during an exercise starts a break");
+    Test.assertEqualMessage(rec.station, Stations.REST, "break is saved as a Rest lap");
+    Test.assertEqualMessage(rec.segId, 2, "the run closed as its own lap");
+    Test.assertEqualMessage(rec.suggestNext(), Stations.BURPEE, "after a run, suggest the next ticked station");
+    Test.assertMessage(rec.isActive(), "still one workout");
+    rec.clockOverrideMs = 450000;          // 90 s break
+    Test.assertEqualMessage(rec.breakSeconds(), 90, "break clock");
+    rec.switchTo(Stations.BURPEE);
+    Test.assertMessage(!rec.onBreak(), "picking the next exercise ends the break");
+    Test.assertEqualMessage(rec.breakMs, 90000, "90 s banked");
+    rec.clockOverrideMs = 570000;          // 2 min burpees
+    rec.startBreak();
+    rec.startBreak();                      // a second press must not start a new lap
+    Test.assertEqualMessage(rec.segId, 4, "run, break, burpees, break");
+    Test.assertEqualMessage(rec.lastStation, Stations.BURPEE, "a break never counts as the last station");
+    Test.assertEqualMessage(rec.suggestNext(), Stations.RUN, "after burpees + break, suggest Run");
+    rec.clockOverrideMs = 600000;          // 30 s break, then finish
+    rec.save();
+    Test.assertMessage(!rec.isActive(), "saved");
+    Test.assertMessage(rec.showSummary, "summary shows after saving");
+    Test.assertEqualMessage(rec.sumTotal, 600, "total 10:00");
+    Test.assertEqualMessage(rec.sumBreak, 120, "breaks 90 s + 30 s");
+    Test.assertMessage(rec.sumTraining, "training summary");
+    logger.debug("summary: total " + rec.sumTotal + " s, breaks " + rec.sumBreak + " s");
+    return true;
+}
+
+(:test)
+function testBreakRelabelledIsNotABreak(logger as Logger) as Boolean {
+    var rec = new Recorder();
+    rec.mode = Stations.MODE_TRAINING;
+    rec.clockOverrideMs = 0;
+    rec.begin(Stations.ROW);
+    rec.clockOverrideMs = 120000;
+    rec.startBreak();                      // START pressed by mistake mid-row
+    rec.relabel(Stations.ROW);             // hold UP: it was still the row
+    rec.clockOverrideMs = 200000;
+    rec.switchTo(Stations.RUN);
+    Test.assertEqualMessage(rec.breakMs, 0, "relabelled break is not counted");
+    rec.discard();
+    Test.assertMessage(!rec.showSummary, "no summary after discarding");
+    return true;
+}
+
+(:test)
+function testRaceSummaryHasNoBreaks(logger as Logger) as Boolean {
+    var rec = new Recorder();
+    rec.mode = Stations.MODE_RACE;
+    rec.doubles = true;
+    rec.clockOverrideMs = 0;
+    rec.begin(Stations.RUN);
+    rec.clockOverrideMs = 5400000;
+    for (var i = 0; i < 16; i++) {
+        rec.raceAdvance();
+    }
+    Test.assertMessage(rec.finished, "race finished");
+    rec.save();
+    Test.assertMessage(rec.showSummary && !rec.sumTraining, "race summary");
+    Test.assertEqualMessage(rec.sumBreak, 0, "no breaks in race mode");
+    Test.assertEqualMessage(rec.sumTotal, 5400, "1:30:00");
+    return true;
+}

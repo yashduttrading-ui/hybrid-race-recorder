@@ -46,9 +46,18 @@ function testEveryScreenFits(logger as Logger) as Boolean {
         rec.counter.count = 188;
         view.onUpdate(dc); drawn++;
     }
+    // a break (colour card, then the break screen with long clocks), paused break, and the summary
+    rec.switchTo(Stations.ROW);
+    rec.startBreak();
+    view.onUpdate(dc); drawn++;
+    rec.flashUntil = 0;
+    rec.clockOverrideMs = 5999000;
+    view.onUpdate(dc); drawn++;
     rec.pause();
     view.onUpdate(dc); drawn++;
-    rec.discard();
+    rec.save();
+    view.onUpdate(dc); drawn++;
+    rec.clockOverrideMs = null;
 
     // race, doubles: every step, with partner working and DONE showing
     rec.mode = Stations.MODE_RACE;
@@ -70,7 +79,9 @@ function testEveryScreenFits(logger as Logger) as Boolean {
     }
     Test.assertMessage(rec.finished, "race finished");
     view.onUpdate(dc); drawn++;
-    rec.discard();
+    rec.save();
+    view.onUpdate(dc); drawn++;
+    rec.showSummary = false;
     Stations.setTicked(Stations.DEFAULT_ON);
 
     logger.debug(s.screenWidth + "x" + s.screenHeight + " shape " + s.screenShape + ", touch " + s.isTouchScreen

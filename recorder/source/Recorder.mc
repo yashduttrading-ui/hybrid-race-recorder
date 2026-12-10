@@ -11,10 +11,12 @@ import Toybox.UserProfile;
 import Toybox.WatchUi;
 
 // Records one session in either mode.
-//   Training: you pick the exercises and switch with BACK (picker).
+//   Training: you pick the exercises. START ends an exercise and starts a timed break (a Rest lap);
+//             picking the next exercise ends the break. BACK switches straight away (no break).
+//             The workout is only saved through "Finish workout", so it is always ONE activity.
 //   Race: fixed race order (Run 1, Ski, Run 2 ... Wall Balls). BACK goes straight to the next one.
 // FIT output per second: station, segment, partner flag, live reps, estimated metres.
-// Per lap: the lap's final station, reps, estimated metres. Per session: mode.
+// Per lap: the lap's final station, reps, estimated metres. Per session: mode, break seconds, work seconds.
 // Raw accelerometer is logged into the same file so the Mac can learn each station's movement.
 class Recorder {
     var session = null;
@@ -33,6 +35,16 @@ class Recorder {
     var doneUntil as Number = 0;
     var doneAlerted as Boolean = false;
     var counter as RepCounter;
+    // breaks (Rest segments): time of the ones already closed, and the exercise before the current break
+    var breakMs as Number = 0;
+    var beforeBreak as Number = Stations.RUN;
+    // shown once after saving: total, break and work seconds
+    var showSummary as Boolean = false;
+    var sumTotal as Number = 0;
+    var sumBreak as Number = 0;
+    var sumTraining as Boolean = true;
+    // tests only: fixed timer value in ms instead of the activity timer
+    var clockOverrideMs = null;
     hidden var _stationField = null;
     hidden var _segField = null;
     hidden var _lapStationField = null;
@@ -42,6 +54,8 @@ class Recorder {
     hidden var _lapRepsField = null;
     hidden var _lapMetresField = null;
     hidden var _modeField = null;
+    hidden var _breakField = null;
+    hidden var _workField = null;
     hidden var _segStartTimerMs as Number = 0;
     hidden var _timer = null;
     // kept so "Back one step" in race mode can restore the previous segment
@@ -70,6 +84,9 @@ class Recorder {
     // Race mode ignores firstStation and starts with Run 1.
     function begin(firstStation as Number) as Void {
         finished = false;
+        showSummary = false;
+        breakMs = 0;
+        beforeBreak = Stations.RUN;
         if (Toybox has :SensorLogging) {
             try {
                 logger = new SensorLogging.SensorLogger({:accelerometer => {:enabled => true}});
@@ -96,6 +113,9 @@ class Recorder {
         // 1 = training, 2 = race singles, 3 = race doubles
         _modeField = session.createField("mode", 8, FitContributor.DATA_TYPE_UINT8, {:mesgType => FitContributor.MESG_TYPE_SESSION});
         _modeField.setData(isRace() ? (doubles ? 3 : 2) : 1);
+        // added 10 Dec 2026: seconds spent in breaks (Rest laps) and the rest of the timer time
+        _breakField = session.createField("break_s", 9, FitContributor.DATA_TYPE_UINT16, {:mesgType => FitContributor.MESG_TYPE_SESSION, :units => "s"});
+        _workField = session.createField("work_s", 10, FitContributor.DATA_TYPE_UINT16, {:mesgType => FitContributor.MESG_TYPE_SESSION, :units => "s"});
         Sensor.setEnabledSensors([Sensor.SENSOR_HEARTRATE]);
         startLiveMotion();
         segId = 1;
@@ -140,7 +160,7 @@ class Recorder {
 
     hidden function setStation(code as Number) as Void {
         station = code;
-        if (code != Stations.RUN && code != Stations.PARTNER) {
+        if (code != Stations.RUN && code != Stations.PARTNER && code != Stations.REST) {
             lastStation = code;
         }
         counter.configure(Stations.counterParams(code));
@@ -167,12 +187,39 @@ class Recorder {
         _prevSegStartMs = _segStartTimerMs;
         _prevCount = counter.count;
         _prevDoneAlerted = doneAlerted;
+        if (station == Stations.REST) {
+            breakMs += timerMs() - _segStartTimerMs;
+        } else if (code == Stations.REST) {
+            beforeBreak = station;
+        }
         closeLap();
         session.addLap();
         segId += 1;
         _segStartTimerMs = timerMs();
         setStation(code);
         buzz();
+    }
+
+    // ---- breaks (training) ----
+
+    function onBreak() as Boolean {
+        return session != null && station == Stations.REST;
+    }
+
+    // START during an exercise: close it and time the break until the next exercise is picked.
+    function startBreak() as Void {
+        if (session != null && !finished && station != Stations.REST) {
+            switchTo(Stations.REST);
+        }
+    }
+
+    // All break time so far, including the break running now
+    function breakSeconds() as Number {
+        var ms = breakMs;
+        if (onBreak()) {
+            ms += timerMs() - _segStartTimerMs;
+        }
+        return ms < 0 ? 0 : ms / 1000;
     }
 
     // Wrong label: fix the current segment without starting a new lap.
@@ -348,11 +395,17 @@ class Recorder {
         if (!finished) {
             closeLap();
         }
+        sumTotal = totalSeconds();
+        sumBreak = breakSeconds();
+        sumTraining = !isRace();
+        _breakField.setData(sumBreak);
+        _workField.setData(sumTotal - sumBreak);
         if (session.isRecording()) {
             session.stop();
         }
         session.save();
         cleanup();
+        showSummary = true;
     }
 
     function discard() as Void {
@@ -397,6 +450,9 @@ class Recorder {
     }
 
     function timerMs() as Number {
+        if (clockOverrideMs != null) {
+            return clockOverrideMs as Number;
+        }
         var info = Activity.getActivityInfo();
         if (info != null && info.timerTime != null) {
             return info.timerTime as Number;
@@ -419,8 +475,10 @@ class Recorder {
     }
 
     // Training mode: after a station the next thing is usually a run. After a run, offer the next ticked station.
+    // During a break, suggest what comes after the exercise before the break.
     function suggestNext() as Number {
-        if (station != Stations.RUN) {
+        var cur = (station == Stations.REST) ? beforeBreak : station;
+        if (cur != Stations.RUN) {
             return Stations.RUN;
         }
         var t = Stations.ticked();

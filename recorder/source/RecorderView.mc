@@ -11,6 +11,8 @@ import Toybox.WatchUi;
 //   middle  = live count / estimate (race: against the target), DONE when the watch thinks it's done
 //   bottom  = heart rate, total time, and what BACK switches to
 //   switch  = whole screen flashes the new station's colour for a moment
+//   break   = (training) BREAK with the break clock, all breaks so far, START = NEXT
+//   summary = after saving: total, exercise time, break time and its share
 class RecorderView extends WatchUi.View {
     hidden var _rec as Recorder;
     hidden var _zones = null;
@@ -20,6 +22,7 @@ class RecorderView extends WatchUi.View {
     const MID = [Graphics.FONT_LARGE, Graphics.FONT_MEDIUM, Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
     const SMALL = [Graphics.FONT_SMALL, Graphics.FONT_TINY, Graphics.FONT_XTINY];
     const TINY = [Graphics.FONT_TINY, Graphics.FONT_XTINY];
+    const BREAK_COLOR = 0x55AAFF;
 
     function initialize(rec as Recorder) {
         View.initialize();
@@ -38,7 +41,11 @@ class RecorderView extends WatchUi.View {
         dc.setColor(Graphics.COLOR_BLACK, Graphics.COLOR_BLACK);
         dc.clear();
         if (!_rec.isActive()) {
-            drawReady(dc);
+            if (_rec.showSummary) {
+                drawSummary(dc);
+            } else {
+                drawReady(dc);
+            }
         } else if (_rec.finished) {
             drawFinished(dc);
         } else if (System.getTimer() < _rec.flashUntil) {
@@ -74,8 +81,21 @@ class RecorderView extends WatchUi.View {
         }
     }
 
+    // Training breaks show as BREAK (the lap is saved as Rest)
+    hidden function isBreak() as Boolean {
+        return !_rec.isRace() && _rec.station == Stations.REST;
+    }
+
+    hidden function labels() as Array<String> {
+        if (isBreak()) {
+            return ["BREAK", "BREAK"] as Array<String>;
+        }
+        return [Stations.name(_rec.station).toUpper(), Stations.shortName(_rec.station).toUpper()] as Array<String>;
+    }
+
     hidden function drawActive(dc as Dc) as Void {
-        var color = Stations.color(_rec.station);
+        var brk = isBreak();
+        var color = brk ? BREAK_COLOR : Stations.color(_rec.station);
         var paused = !_rec.isRecording();
         var secs = _rec.segSeconds();
         var done = _rec.doneAlerted;
@@ -98,12 +118,15 @@ class RecorderView extends WatchUi.View {
         }
         var topShort = _rec.isRace() && !paused ? _rec.raceNumber() + "/8" : top;
         UiKit.bandAlt(dc, [top, topShort] as Array<String>, TINY, 0.11, 0.18, paused ? Graphics.COLOR_RED : 0xAAAAAA);
-        UiKit.bandAlt(dc, [Stations.name(_rec.station).toUpper(), Stations.shortName(_rec.station).toUpper()] as Array<String>, MID, 0.18, 0.30, color);
+        UiKit.bandAlt(dc, labels(), MID, 0.18, 0.30, color);
         UiKit.band(dc, clock(secs), BIG, 0.30, 0.53, Graphics.COLOR_WHITE);
 
         var line = progressLine();
         var lineColor = 0x55FFFF;
-        if (_rec.partner) {
+        if (brk) {
+            line = "ALL BREAKS " + clock(_rec.breakSeconds());
+            lineColor = BREAK_COLOR;
+        } else if (_rec.partner) {
             line = "PARTNER WORKING";
             lineColor = 0xFFAA00;
         } else if (done) {
@@ -118,12 +141,15 @@ class RecorderView extends WatchUi.View {
 
         var next = _rec.isRace() ? _rec.raceNext() : _rec.suggestNext();
         var texts;
-        if (next == 0) {
+        if (brk && !paused) {
+            texts = [UiKit.startName() + " = NEXT", UiKit.startName() + " NEXT", "NEXT"];
+            next = -1;
+        } else if (next == 0) {
             texts = [UiKit.backName() + " = FINISH", "FINISH"];
         } else {
             texts = ["NEXT " + Stations.name(next).toUpper(), Stations.name(next).toUpper(), Stations.shortName(next).toUpper()];
         }
-        UiKit.bandAlt(dc, texts as Array<String>, TINY, 0.73, 0.82, next == 0 ? Graphics.COLOR_WHITE : Stations.color(next));
+        UiKit.bandAlt(dc, texts as Array<String>, TINY, 0.73, 0.82, next <= 0 ? Graphics.COLOR_WHITE : Stations.color(next));
     }
 
     // heart rate on the left (with a zone-coloured dot), total time on the right
@@ -178,6 +204,9 @@ class RecorderView extends WatchUi.View {
 
     // Fallback wording for the progress line on small screens
     hidden function shortLine() as String {
+        if (isBreak()) {
+            return clock(_rec.breakSeconds());
+        }
         if (_rec.partner) {
             return "PARTNER";
         }
@@ -235,9 +264,25 @@ class RecorderView extends WatchUi.View {
         UiKit.band(dc, UiKit.startName() + "  SAVE", TINY, 0.66, 0.76, 0xAAAAAA);
     }
 
+    // After saving: total big, then exercise time and break time (training) so wasted time is visible.
+    hidden function drawSummary(dc as Dc) as Void {
+        drawRing(dc, Graphics.COLOR_GREEN, -1.0);
+        UiKit.band(dc, "SAVED", MID, 0.18, 0.30, Graphics.COLOR_GREEN);
+        UiKit.band(dc, clock(_rec.sumTotal), BIG, 0.30, 0.52, Graphics.COLOR_WHITE);
+        if (_rec.sumTraining) {
+            var work = _rec.sumTotal - _rec.sumBreak;
+            work = work < 0 ? 0 : work;
+            var pct = _rec.sumTotal > 0 ? (_rec.sumBreak * 100 + _rec.sumTotal / 2) / _rec.sumTotal : 0;
+            UiKit.bandAlt(dc, ["EXERCISE " + clock(work), "WORK " + clock(work), clock(work)] as Array<String>, SMALL, 0.53, 0.62, Graphics.COLOR_WHITE);
+            UiKit.bandAlt(dc, ["BREAKS " + clock(_rec.sumBreak) + " (" + pct + "%)", "BREAKS " + clock(_rec.sumBreak), "BRK " + clock(_rec.sumBreak)] as Array<String>,
+                SMALL, 0.62, 0.71, BREAK_COLOR);
+        }
+        UiKit.band(dc, UiKit.startName() + "  OK", TINY, 0.73, 0.82, 0xAAAAAA);
+    }
+
     // full-screen colour card for a moment after each switch
     hidden function drawFlash(dc as Dc) as Void {
-        var color = UiKit.col(Stations.color(_rec.station));
+        var color = UiKit.col(isBreak() ? BREAK_COLOR : Stations.color(_rec.station));
         dc.setColor(color, color);
         dc.clear();
         var top = "SEG " + _rec.segId;
@@ -245,7 +290,7 @@ class RecorderView extends WatchUi.View {
             top = (_rec.station == Stations.RUN ? "RUN " : "STATION ") + _rec.raceNumber() + "/8";
         }
         UiKit.bandAlt(dc, [top, _rec.isRace() ? _rec.raceNumber() + "/8" : _rec.segId.toString()] as Array<String>, TINY, 0.25, 0.36, Graphics.COLOR_BLACK);
-        UiKit.bandAlt(dc, [Stations.name(_rec.station).toUpper(), Stations.shortName(_rec.station).toUpper()] as Array<String>, MID, 0.38, 0.58, Graphics.COLOR_BLACK);
+        UiKit.bandAlt(dc, labels(), MID, 0.38, 0.58, Graphics.COLOR_BLACK);
         if (_rec.isRace()) {
             UiKit.band(dc, Stations.targetText(_rec.station), SMALL, 0.60, 0.72, Graphics.COLOR_BLACK);
         }
