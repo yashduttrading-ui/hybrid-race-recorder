@@ -4,13 +4,13 @@ A free, open-source Garmin watch app for hybrid fitness racing (8 x 1 km runs, e
 
 It times every run and station, counts your reps live from your wrist, buzzes when it thinks you have finished, and saves the raw wrist motion so the app can learn to recognise stations by itself.
 
-> **Early version.** Tested in the Garmin simulator on 21 watch models covering every screen type, and on one real training session (MARQ, Gen 1). Expect rough edges and please [report them](../../issues/new/choose).
+> **Early version.** Tested in the Garmin simulator on 21 watch models covering every screen type, and on real training sessions on one watch (MARQ, Gen 1). The break timing added in v0.3 has not been used in a real gym yet. Expect rough edges and please [report them](../../issues/new/choose).
 
 Not affiliated with, endorsed by or connected to HYROX or Upsolut Sports. HYROX is their trademark and is mentioned here only to describe the race format the app follows.
 
 ## Two modes
 
-**Training.** Tick the exercises you are doing today: the 8 race stations plus 12 gym exercises (squats, deadlift, thrusters, kettlebell swings, box jumps, push-ups, pull-ups, core, bike, stairs, jump rope, rest). One button switches exercise. The screen shows your live count: km for runs, reps, or strokes.
+**Training.** Tick the exercises you are doing today: the 8 race stations plus 12 gym exercises (squats, deadlift, thrusters, kettlebell swings, box jumps, push-ups, pull-ups, core, bike, stairs, jump rope, rest). The screen shows your live count: km for runs, reps, or strokes. When you finish an exercise, press START: a break clock starts, and it stops when you pick the next exercise. At the end the watch shows your total, exercise and break time, so you can see how much time goes between stations. The whole session is one activity; saving always asks "Save whole workout?" first.
 
 **Race.** Choose Singles or Doubles, press start, and the app walks you through the race order with one press per step:
 
@@ -18,7 +18,7 @@ Run 1, Ski, Run 2, Sled Push, Run 3, Sled Pull, Run 4, Burpee Broad Jumps, Run 5
 
 In Doubles, press one button when your partner takes over a station and again when you are back on. The app then knows who did what.
 
-Every recording saves to Garmin Connect as a normal activity, with one lap per run or station.
+Every recording saves to Garmin Connect as a normal activity, with one lap per run, station or break.
 
 ## How it knows you are done (and the limits)
 
@@ -28,7 +28,7 @@ The watch only has your wrist to go on, and races are indoors, so there is no GP
 |---|---|
 | Runs (1 km) | Counts steps and multiplies by your step length from your Garmin profile |
 | Burpee broad jumps (80 m) | Counts reps x 1.75 m per jump (a starting guess) |
-| Sandbag lunges (100 m) | Counts reps x 0.85 m per lunge (a starting guess) |
+| Sandbag lunges (100 m) | Counts reps x 1.0 m per lunge (tuned on 40 m and 80 m walks) |
 | Farmers carry (200 m) | Rough: your arms barely move while carrying |
 | Wall balls (100 reps) | Counts reps (not yet checked on real wall balls) |
 | Ski and Row | Counts strokes; the machine's own screen tells you when you're done |
@@ -57,8 +57,8 @@ Until the app is on the Garmin Connect IQ Store:
 
 | What | 5-button watches | Touch watches (Venu, vivoactive) |
 |---|---|---|
-| Start, or open the pause / save menu | START | Top button or tap |
-| Next exercise (Race) / switch exercise (Training) | BACK | Back button or swipe right |
+| Start. Training: done with this exercise, start a break; during a break: next exercise / finish. Race: pause menu | START | Top button or tap |
+| Next step (Race) / switch exercise with no break (Training) | BACK | Back button or swipe right |
 | Set up the mode (exercises, or Singles / Doubles) | UP | Swipe down |
 | Switch Training / Race (before starting) | DOWN | Swipe up |
 | Partner working (Doubles race, at a station) | DOWN | Swipe up |

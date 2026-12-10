@@ -6,11 +6,15 @@ import Toybox.WatchUi;
 //   START = go         UP = set up this mode (Training: today's exercises, Race: Singles/Doubles)
 //   DOWN  = switch between Training and Race mode
 // Training mode, while recording:
-//   BACK = switch exercise (picker, closes a lap)   hold UP = fix the current label   START = pause menu
+//   START during an exercise = done, start a timed break
+//   START or BACK during a break = "Next up": pick the next exercise, or Finish workout / Pause clock / Discard
+//   BACK during an exercise = switch straight to another exercise (no break)   hold UP = fix the current label
+//   Saving always asks "Save whole workout?", so one gym session = one activity.
 // Race mode, while recording:
 //   BACK = next step in race order (no picker); after Wall Balls it finishes
 //   DOWN = Doubles only, during a station: partner working / me working
-//   hold UP = fix: back one step / skip ahead       START = pause menu
+//   hold UP = fix: back one step / skip ahead       START = pause menu (Resume / Finish workout / Discard)
+// After saving, a summary (total, exercise and break time) shows until any button is pressed.
 class RecorderDelegate extends WatchUi.BehaviorDelegate {
     hidden var _rec as Recorder;
 
@@ -19,7 +23,20 @@ class RecorderDelegate extends WatchUi.BehaviorDelegate {
         _rec = rec;
     }
 
+    // The summary after saving goes away with any button.
+    hidden function closeSummary() as Boolean {
+        if (!_rec.isActive() && _rec.showSummary) {
+            _rec.showSummary = false;
+            WatchUi.requestUpdate();
+            return true;
+        }
+        return false;
+    }
+
     function onSelect() as Boolean {
+        if (closeSummary()) {
+            return true;
+        }
         if (!_rec.isActive()) {
             if (_rec.isRace()) {
                 _rec.begin(Stations.RUN);
@@ -29,11 +46,23 @@ class RecorderDelegate extends WatchUi.BehaviorDelegate {
             }
             return true;
         }
+        if (!_rec.isRace() && _rec.isRecording()) {
+            if (_rec.onBreak()) {
+                pushNextUp(_rec);
+            } else {
+                _rec.startBreak();
+                WatchUi.requestUpdate();
+            }
+            return true;
+        }
         pushPauseMenu(_rec);
         return true;
     }
 
     function onBack() as Boolean {
+        if (closeSummary()) {
+            return true;
+        }
         if (!_rec.isActive()) {
             return false; // leave the app
         }
@@ -48,6 +77,8 @@ class RecorderDelegate extends WatchUi.BehaviorDelegate {
                     pushPauseMenu(_rec);
                 }
                 WatchUi.requestUpdate();
+            } else if (_rec.onBreak()) {
+                pushNextUp(_rec);
             } else {
                 pushPicker(_rec, :switchTo, _rec.suggestNext(), "Switch to");
             }
@@ -56,6 +87,9 @@ class RecorderDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onMenu() as Boolean {
+        if (closeSummary()) {
+            return true;
+        }
         if (!_rec.isActive()) {
             setUp();
         } else if (_rec.isRace()) {
@@ -72,6 +106,9 @@ class RecorderDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onPreviousPage() as Boolean {
+        if (closeSummary()) {
+            return true;
+        }
         if (!_rec.isActive()) {
             setUp();
             return true;
@@ -80,6 +117,9 @@ class RecorderDelegate extends WatchUi.BehaviorDelegate {
     }
 
     function onNextPage() as Boolean {
+        if (closeSummary()) {
+            return true;
+        }
         if (!_rec.isActive()) {
             _rec.mode = _rec.isRace() ? Stations.MODE_TRAINING : Stations.MODE_RACE;
             Stations.saveMode(_rec.mode);
@@ -108,16 +148,52 @@ class RecorderDelegate extends WatchUi.BehaviorDelegate {
     }
 }
 
+// Paused (or race finished). Saving mid-workout always goes through "Save whole workout?".
 function pushPauseMenu(rec as Recorder) as Void {
     rec.pause();
     var m = new WatchUi.Menu2({:title => rec.finished ? "Finished" : "Paused"});
-    m.addItem(new WatchUi.MenuItem("Save", null, :save, null));
-    m.addItem(new WatchUi.MenuItem(rec.finished ? "Not done, resume" : "Resume", null, :resume, null));
-    m.addItem(new WatchUi.MenuItem("Discard", null, :discard, null));
-    if (!rec.finished && m has :setFocus) {
-        m.setFocus(1);
+    if (rec.finished) {
+        m.addItem(new WatchUi.MenuItem("Save workout", null, :save, null));
+        m.addItem(new WatchUi.MenuItem("Not done, resume", null, :resume, null));
+    } else {
+        m.addItem(new WatchUi.MenuItem("Resume", null, :resume, null));
+        m.addItem(new WatchUi.MenuItem("Finish workout", "Saves it all", :finish, null));
     }
+    m.addItem(new WatchUi.MenuItem("Discard", null, :discard, null));
     WatchUi.pushView(m, new PauseDelegate(rec), WatchUi.SLIDE_UP);
+}
+
+// Training, during a break: what's next? Exercises first (suggestion focused), then the ways out.
+function pushNextUp(rec as Recorder) as Void {
+    var t = Stations.ticked();
+    var want = rec.suggestNext();
+    var m = new WatchUi.Menu2({:title => "Next up"});
+    var focus = 0;
+    var n = 0;
+    for (var i = 0; i < t.size(); i++) {
+        if (t[i] != Stations.REST) {
+            m.addItem(new WatchUi.MenuItem(Stations.name(t[i]), null, t[i], null));
+            if (t[i] == want) {
+                focus = n;
+            }
+            n += 1;
+        }
+    }
+    m.addItem(new WatchUi.MenuItem("Finish workout", "Saves it all", :finish, null));
+    m.addItem(new WatchUi.MenuItem("Pause clock", "Not a break", :pause, null));
+    m.addItem(new WatchUi.MenuItem("Discard", null, :discard, null));
+    if (m has :setFocus) {
+        m.setFocus(focus);
+    }
+    WatchUi.pushView(m, new NextUpDelegate(rec), WatchUi.SLIDE_UP);
+}
+
+function pushFinishConfirm(rec as Recorder) as Void {
+    WatchUi.pushView(new WatchUi.Confirmation("Save whole workout?"), new SaveConfirmDelegate(rec, true), WatchUi.SLIDE_UP);
+}
+
+function pushDiscardConfirm(rec as Recorder) as Void {
+    WatchUi.pushView(new WatchUi.Confirmation("Delete this workout?"), new SaveConfirmDelegate(rec, false), WatchUi.SLIDE_UP);
 }
 
 function pushPicker(rec as Recorder, mode as Symbol, focusCode as Number, title as String) as Void {
@@ -173,6 +249,60 @@ class PickerDelegate extends WatchUi.Menu2InputDelegate {
 
     function onBack() as Void {
         WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+}
+
+class NextUpDelegate extends WatchUi.Menu2InputDelegate {
+    hidden var _rec as Recorder;
+
+    function initialize(rec as Recorder) {
+        Menu2InputDelegate.initialize();
+        _rec = rec;
+    }
+
+    function onSelect(item as MenuItem) as Void {
+        var id = item.getId();
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+        if (id == :finish) {
+            pushFinishConfirm(_rec);
+        } else if (id == :pause) {
+            _rec.pause();
+        } else if (id == :discard) {
+            pushDiscardConfirm(_rec);
+        } else {
+            _rec.switchTo(id as Number);
+        }
+        WatchUi.requestUpdate();
+    }
+
+    // BACK out of the list: the break carries on
+    function onBack() as Void {
+        WatchUi.popView(WatchUi.SLIDE_DOWN);
+    }
+}
+
+// Yes/No for "Save whole workout?" (save = true) or "Delete this workout?" (save = false).
+// No leaves everything as it was (a break keeps running; a paused workout stays paused).
+class SaveConfirmDelegate extends WatchUi.ConfirmationDelegate {
+    hidden var _rec as Recorder;
+    hidden var _save as Boolean;
+
+    function initialize(rec as Recorder, save as Boolean) {
+        ConfirmationDelegate.initialize();
+        _rec = rec;
+        _save = save;
+    }
+
+    function onResponse(response) as Boolean {
+        if (response == WatchUi.CONFIRM_YES) {
+            if (_save) {
+                _rec.save();
+            } else {
+                _rec.discard();
+            }
+        }
+        WatchUi.requestUpdate();
+        return true;
     }
 }
 
@@ -237,8 +367,10 @@ class PauseDelegate extends WatchUi.Menu2InputDelegate {
             _rec.resume();
         } else if (id == :save) {
             _rec.save();
+        } else if (id == :finish) {
+            pushFinishConfirm(_rec);
         } else if (id == :discard) {
-            _rec.discard();
+            pushDiscardConfirm(_rec);
         }
         WatchUi.requestUpdate();
     }
